@@ -7,6 +7,7 @@ import re
 from typing import Any
 
 from property_hunt.config import AppConfig
+from property_hunt.household import mentions_household
 from property_hunt.llm.client import response_text
 from property_hunt.models import BillsIncluded, Furnished, Listing, ListingType, RawListing
 
@@ -103,7 +104,7 @@ def heuristic_listing(raw: RawListing, config: AppConfig) -> Listing:
         available_from="",
         furnished=_guess_furnished(text),
         bed_count=_guess_beds(data, text, raw.listing_type),
-        flatmates=_guess_flatmates(text),
+        flatmates=_guess_flatmates(f"{raw.title or ''}. {raw.text or ''}"),
         notes="",
     )
 
@@ -261,9 +262,8 @@ def _guess_furnished(text: str) -> Furnished:
 def _guess_flatmates(text: str) -> str:
     """Capture simple household signals for @scoring."""
 
-    lower = text.lower()
-    if "student" in lower:
+    if mentions_household(text, ["student"]):
         return "student signal"
-    if "professional" in lower:
+    if "professional" in text.lower():
         return "professional signal"
     return ""
