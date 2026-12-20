@@ -7,6 +7,7 @@ import re
 from collections.abc import Iterable
 from html import unescape
 from typing import Any
+from urllib.parse import urlsplit
 
 from property_hunt.collectors.base import BaseCollector, absolutize_url, clean_text
 from property_hunt.models import ListingType, RawListing
@@ -36,7 +37,7 @@ class RightmoveCollector(BaseCollector):
                 or item.get("detailUrl")
             )
             absolute_url = absolutize_url(source_url, str(url)) if url else None
-            if not absolute_url or "rightmove" not in absolute_url or absolute_url in seen:
+            if not absolute_url or not _is_property_url(absolute_url) or absolute_url in seen:
                 continue
 
             seen.add(absolute_url)
@@ -58,6 +59,15 @@ class RightmoveCollector(BaseCollector):
                 )
             )
         return listings
+
+
+def _is_property_url(url: str) -> bool:
+    """Accept property pages, not the photo, agent, or menu URLs in the same JSON."""
+
+    parts = urlsplit(url)
+    return (parts.hostname or "").endswith("rightmove.co.uk") and bool(
+        re.match(r"/properties/\d+", parts.path)
+    )
 
 
 def extract_next_data(html: str) -> dict[str, Any] | None:

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from html.parser import HTMLParser
+from urllib.parse import parse_qs, urlsplit
 
 from property_hunt.collectors.base import BaseCollector, absolutize_url, clean_text
 from property_hunt.models import ListingType, RawListing
@@ -88,7 +90,7 @@ class ListingAnchorParser(HTMLParser):
 
 
 def _looks_like_listing_url(url: str) -> bool:
-    """Filter navigation links down to likely rental-listing URLs."""
+    """Keep links to one advert, which carry its ID, and drop area or paging links."""
 
     normalized = url.lower()
     tokens = (
@@ -100,4 +102,8 @@ def _looks_like_listing_url(url: str) -> bool:
         "/to-rent/",
         "/flats-to-rent/",
     )
-    return any(token in normalized for token in tokens)
+    if not any(token in normalized for token in tokens):
+        return False
+    parts = urlsplit(normalized)
+    has_path_id = re.search(r"/\d{5,}/?$", parts.path) is not None
+    return has_path_id or "flatshare_id" in parse_qs(parts.query)
