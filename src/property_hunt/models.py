@@ -180,6 +180,8 @@ def _enum_or_default(enum_type: type[Enum], value: Any, default: Enum) -> Any:
 
     if value is None:
         return default
+    if isinstance(value, enum_type):
+        return value
     normalized = str(value).strip().title()
     for member in enum_type:
         if member.value == normalized:
