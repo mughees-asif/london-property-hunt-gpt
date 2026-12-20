@@ -15,7 +15,7 @@ from property_hunt.llm.extract import listing_from_raw
 from property_hunt.llm.outreach import save_outreach_files
 from property_hunt.models import Listing, Priority, RawListing
 from property_hunt.scoring import score_listing
-from property_hunt.tracker.xlsx import TrackerResult, append_new_listings
+from property_hunt.tracker.xlsx import TrackerResult, append_new_listings, find_new_listings
 
 
 @dataclass(frozen=True)
@@ -57,8 +57,10 @@ def run_pipeline(
     email_path: Path | None = None
 
     if not dry_run:
+        # Save messages first: once a listing is tracked, later runs treat it as a duplicate.
+        new_listings = find_new_listings(config.paths.tracker_path, trackable).added
+        outreach_count = save_outreach_files(new_listings, config, use_gpt=use_gpt)
         tracker_result = append_new_listings(config.paths.tracker_path, trackable)
-        outreach_count = save_outreach_files(tracker_result.added, config, use_gpt=use_gpt)
         html = render_summary_email(
             config=config,
             added=tracker_result.added,

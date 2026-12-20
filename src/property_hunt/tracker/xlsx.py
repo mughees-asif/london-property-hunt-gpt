@@ -53,32 +53,46 @@ def init_tracker(path: Path) -> None:
     wb.save(path)
 
 
+def find_new_listings(path: Path, listings: list[Listing]) -> TrackerResult:
+    """Split trackable listings into new and duplicate without changing the tracker."""
+
+    return _split_new(existing_urls(_load_or_create(path)), listings)
+
+
 def append_new_listings(path: Path, listings: list[Listing]) -> TrackerResult:
     """Append unseen trackable listings and return added/duplicate splits."""
 
     wb = _load_or_create(path)
-    seen_urls = existing_urls(wb)
-    added: list[Listing] = []
-    duplicates: list[Listing] = []
+    result = _split_new(existing_urls(wb), listings)
 
-    for listing in listings:
-        if not listing.is_trackable:
-            continue
-        canonical = listing.canonical_url
-        if canonical in seen_urls:
-            duplicates.append(listing)
-            continue
+    for listing in result.added:
         ws = wb[_sheet_for(listing)]
         row_index = ws.max_row + 1
         ws.append(listing.to_tracker_row())
         _format_listing_row(ws, row_index, listing)
-        seen_urls.add(canonical)
-        added.append(listing)
 
     for ws in wb.worksheets:
         ws.auto_filter.ref = ws.dimensions
     path.parent.mkdir(parents=True, exist_ok=True)
     wb.save(path)
+    return result
+
+
+def _split_new(seen_urls: set[str], listings: list[Listing]) -> TrackerResult:
+    """Separate unseen listings from tracked or repeated ones."""
+
+    seen = set(seen_urls)
+    added: list[Listing] = []
+    duplicates: list[Listing] = []
+    for listing in listings:
+        if not listing.is_trackable:
+            continue
+        canonical = listing.canonical_url
+        if canonical in seen:
+            duplicates.append(listing)
+            continue
+        seen.add(canonical)
+        added.append(listing)
     return TrackerResult(added=added, duplicates=duplicates)
 
 
