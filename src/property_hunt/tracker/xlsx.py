@@ -95,6 +95,12 @@ def _split_new(seen_urls: set[str], listings: list[Listing]) -> TrackerResult:
     return TrackerResult(added=added, duplicates=duplicates)
 
 
+def tracked_urls(path: Path) -> set[str]:
+    """Load canonical URLs from the tracker file, or none if it does not exist."""
+
+    return existing_urls(_load_or_create(path)) if path.exists() else set()
+
+
 def existing_urls(wb: object) -> set[str]:
     """Load canonical URLs already present in both tracker sheets."""
 

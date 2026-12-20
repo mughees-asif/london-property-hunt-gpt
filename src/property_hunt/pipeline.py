@@ -13,9 +13,14 @@ from property_hunt.email.gmail import send_smtp
 from property_hunt.email.render import render_summary_email, write_email_file
 from property_hunt.llm.extract import listing_from_raw
 from property_hunt.llm.outreach import save_outreach_files
-from property_hunt.models import Listing, Priority, RawListing
+from property_hunt.models import Listing, Priority, RawListing, canonicalize_url
 from property_hunt.scoring import score_listing
-from property_hunt.tracker.xlsx import TrackerResult, append_new_listings, find_new_listings
+from property_hunt.tracker.xlsx import (
+    TrackerResult,
+    append_new_listings,
+    find_new_listings,
+    tracked_urls,
+)
 
 
 @dataclass(frozen=True)
@@ -45,12 +50,9 @@ def run_pipeline(
     config.ensure_dirs()
     warnings: list[str] = []
     raw_listings = collect_raw_listings(config, use_browser=use_browser, warnings=warnings)
-    parsed = [
-        score_listing(listing_from_raw(raw, config, use_gpt=use_gpt), config)
-        for raw in raw_listings
-    ]
+    parsed, known = parse_listings(raw_listings, config, use_gpt=use_gpt)
     skipped = [listing for listing in parsed if listing.priority == Priority.SKIP]
-    trackable = [listing for listing in parsed if listing.is_trackable]
+    trackable = [listing for listing in [*parsed, *known] if listing.is_trackable]
 
     tracker_result = TrackerResult(added=trackable, duplicates=[])
     outreach_count = 0
@@ -73,12 +75,18 @@ def run_pipeline(
         else:
             email_path = write_email_file(config, html)
         _write_run_report(
-            config, parsed, tracker_result, skipped, outreach_count, warnings, email_path
+            config,
+            [*parsed, *known],
+            tracker_result,
+            skipped,
+            outreach_count,
+            warnings,
+            email_path,
         )
 
     return RunResult(
         raw_count=len(raw_listings),
-        parsed_count=len(parsed),
+        parsed_count=len(parsed) + len(known),
         added_count=len(tracker_result.added),
         duplicate_count=len(tracker_result.duplicates),
         skipped_count=len(skipped),
@@ -105,6 +113,32 @@ def collect_raw_listings(
         except Exception as exc:  # noqa: BLE001 - one broken site must not stop the others
             warnings.append(f"{search_url.platform}: {exc}")
     return collected
+
+
+def parse_listings(
+    raw_listings: list[RawListing], config: AppConfig, *, use_gpt: bool
+) -> tuple[list[Listing], list[Listing]]:
+    """Return scored new listings, and tracked ones that need no GPT call.
+
+    A listing found by several searches is extracted once and reused.
+    """
+
+    tracked = tracked_urls(config.paths.tracker_path)
+    by_url: dict[str, Listing] = {}
+    parsed: list[Listing] = []
+    known: list[Listing] = []
+    for raw in raw_listings:
+        url = canonicalize_url(raw.url) if raw.url else ""
+        if url in tracked:
+            known.append(listing_from_raw(raw, config, use_gpt=False))
+            continue
+        listing = by_url.get(url)
+        if listing is None:
+            listing = score_listing(listing_from_raw(raw, config, use_gpt=use_gpt), config)
+            if url:
+                by_url[url] = listing
+        parsed.append(listing)
+    return parsed, known
 
 
 def _write_run_report(
