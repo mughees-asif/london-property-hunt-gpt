@@ -7,7 +7,6 @@ from datetime import date, timedelta
 from .config import AppConfig
 from .models import BillsIncluded, Furnished, Listing, ListingType, Priority
 
-
 YOUNG_OR_STUDENT_TERMS = (
     "student",
     "students",

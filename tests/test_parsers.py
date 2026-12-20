@@ -6,7 +6,6 @@ from property_hunt.collectors.rightmove import RightmoveCollector
 from property_hunt.collectors.zoopla import ZooplaCollector
 from property_hunt.models import ListingType
 
-
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 
