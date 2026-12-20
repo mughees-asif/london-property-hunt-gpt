@@ -14,6 +14,15 @@ from property_hunt.models import BillsIncluded, Furnished, Listing, ListingType,
 
 logger = logging.getLogger(__name__)
 
+# "no bills included", "not all bills included", "not including bills", "bills not included"
+_BILLS_EXTRA = re.compile(
+    r"\b(?:no|not|without)\s+(?:(?:any|all)\s+)?bills\s+included\b"
+    r"|\bnot\s+including\s+(?:any\s+|all\s+)?bills\b"
+    r"|\bbills\s+not\s+included\b"
+    r"|\bexcluding\s+bills\b",
+    flags=re.IGNORECASE,
+)
+
 
 def listing_from_raw(raw: RawListing, config: AppConfig, *, use_gpt: bool) -> Listing:
     """Build a listing using heuristics first, then optional GPT enrichment."""
@@ -244,10 +253,11 @@ def _guess_beds(data: dict[str, Any], text: str, listing_type: ListingType) -> i
 def _guess_bills(text: str) -> BillsIncluded:
     """Classify whether bills are included from text hints."""
 
-    normalized = text.lower()
-    if "bills included" in normalized or "including bills" in normalized:
+    remaining, bills_extra = _BILLS_EXTRA.subn(" ", text)
+    remaining = remaining.lower()
+    if "bills included" in remaining or "including bills" in remaining:
         return BillsIncluded.YES
-    if "bills not included" in normalized or "excluding bills" in normalized:
+    if bills_extra:
         return BillsIncluded.NO
     return BillsIncluded.UNKNOWN
 
