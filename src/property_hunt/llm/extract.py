@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from typing import Any
 
@@ -10,6 +11,8 @@ from property_hunt.config import AppConfig
 from property_hunt.household import mentions_household
 from property_hunt.llm.client import response_text
 from property_hunt.models import BillsIncluded, Furnished, Listing, ListingType, RawListing
+
+logger = logging.getLogger(__name__)
 
 
 def listing_from_raw(raw: RawListing, config: AppConfig, *, use_gpt: bool) -> Listing:
@@ -21,7 +24,8 @@ def listing_from_raw(raw: RawListing, config: AppConfig, *, use_gpt: bool) -> Li
 
     try:
         payload = extract_with_gpt(raw, config)
-    except RuntimeError:
+    except (RuntimeError, ValueError) as exc:
+        logger.warning("GPT extraction failed for %s, using basic extraction: %s", raw.url, exc)
         return baseline
 
     merged = baseline.__dict__.copy()
