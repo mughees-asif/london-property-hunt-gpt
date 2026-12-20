@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from .ages import stated_age_ranges
 from .config import AppConfig
 from .models import BillsIncluded, Furnished, Listing, ListingType, Priority
 
@@ -65,7 +66,11 @@ def _score_room(listing: Listing, config: AppConfig, notes: list[str]) -> Priori
     available_ok = _available_by_target(listing.available_from, config.profile.move_in_date)
     furnished_ok = listing.furnished != Furnished.NO
 
-    if area_tier == "primary" and budget_ok and available_ok and furnished_ok:
+    ages_ok = _ages_match(listing.flatmates, config)
+    if not ages_ok:
+        notes.append("Flatmate ages are outside your preferred range")
+
+    if area_tier == "primary" and budget_ok and available_ok and furnished_ok and ages_ok:
         return Priority.HIGH
     if budget_ok and area_tier in {"primary", "secondary"}:
         return Priority.MEDIUM
@@ -88,6 +93,16 @@ def _score_studio(listing: Listing, config: AppConfig, notes: list[str]) -> Prio
     if budget_ok and area_tier in {"primary", "secondary"}:
         return Priority.MEDIUM
     return Priority.LOW
+
+
+def _ages_match(flatmates: str, config: AppConfig) -> bool:
+    """Treat unstated ages as acceptable and require stated ones to overlap the range."""
+
+    ranges = stated_age_ranges(flatmates)
+    return not ranges or any(
+        youngest <= config.criteria.flatmate_max_age and oldest >= config.criteria.flatmate_min_age
+        for youngest, oldest in ranges
+    )
 
 
 def _area_tier(area: str, config: AppConfig) -> str:
