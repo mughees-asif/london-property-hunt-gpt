@@ -10,8 +10,8 @@ move_in_date = "2026-06-01"
 [criteria]
 primary_areas = ["Hackney", "Shoreditch", "Bethnal Green", "Clapton"]
 secondary_areas = ["Dalston", "Stoke Newington", "Islington"]
-room_budget = 1500
-room_budget_no_bills = 1700
+room_budget = 1500 # monthly limit when bills are included
+room_budget_no_bills = 1300 # lower limit when bills are extra or not stated
 studio_budget = 1900
 flatmate_min_age = 28
 flatmate_max_age = 40

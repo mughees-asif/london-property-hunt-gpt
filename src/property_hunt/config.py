@@ -111,6 +111,11 @@ def load_config(path: str | Path) -> AppConfig:
     openai = payload.get("openai", {})
     email = payload.get("email", {})
     hunt_dir = Path(str(paths["hunt_dir"])).expanduser()
+    if int(criteria.get("room_budget_no_bills", 0)) > int(criteria["room_budget"]):
+        raise ValueError(
+            "criteria.room_budget_no_bills must not be higher than criteria.room_budget: "
+            "rent without bills needs a lower limit to cost the same overall"
+        )
 
     tracker_path = hunt_dir / str(paths.get("tracker_filename", "london_room_hunt.xlsx"))
     search_url_payloads = payload.get("search", {}).get("urls", [])
