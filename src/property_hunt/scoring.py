@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from .config import AppConfig
+from .household import mentions_household
 from .models import BillsIncluded, Furnished, Listing, ListingType, Priority
 
 
@@ -38,7 +39,6 @@ def score_listing(listing: Listing, config: AppConfig) -> Listing:
 def _score_room(listing: Listing, config: AppConfig, notes: list[str]) -> Priority:
     """Score shared-room listings with bed-count and household guardrails."""
 
-    text = f"{listing.title} {listing.flatmates} {listing.notes}".lower()
     if listing.bed_count is not None and listing.bed_count >= 4:
         notes.append("Skipped: room listing is in a 4+ bedroom property")
         return Priority.SKIP
@@ -47,7 +47,8 @@ def _score_room(listing: Listing, config: AppConfig, notes: list[str]) -> Priori
         notes.append("Verify bed count before messaging")
 
     if config.criteria.skip_student_households and any(
-        term in text for term in YOUNG_OR_STUDENT_TERMS
+        mentions_household(text, YOUNG_OR_STUDENT_TERMS)
+        for text in (listing.title, listing.flatmates, listing.notes)
     ):
         notes.append("Skipped or downgraded: student/young household signal")
         return Priority.SKIP
