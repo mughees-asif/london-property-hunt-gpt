@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from hashlib import sha256
 from pathlib import Path
 
 from property_hunt.config import AppConfig
@@ -70,11 +71,12 @@ def _generate_with_gpt(listing: Listing, config: AppConfig) -> str:
 
 
 def _outreach_filename(listing: Listing) -> str:
-    """Create a filesystem-safe outreach filename for a listing."""
+    """Create a filesystem-safe filename that is unique to the listing URL."""
 
     slug = re.sub(r"[^a-z0-9]+", "-", f"{listing.platform}-{listing.area}-{listing.title}".lower())
     slug = slug.strip("-")[:90] or "listing"
-    return f"outreach-{slug}.txt"
+    url_hash = sha256(listing.canonical_url.encode("utf-8")).hexdigest()[:8]
+    return f"outreach-{slug}-{url_hash}.txt"
 
 
 def list_outreach_files(outreach_dir: Path) -> list[Path]:
