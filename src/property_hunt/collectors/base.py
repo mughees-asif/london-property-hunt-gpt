@@ -5,12 +5,11 @@ from __future__ import annotations
 import time
 import urllib.request
 from abc import ABC, abstractmethod
+from collections.abc import Iterable
 from html import unescape
-from typing import Iterable
 from urllib.parse import urljoin
 
 from property_hunt.models import ListingType, RawListing
-
 
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "

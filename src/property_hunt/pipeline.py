@@ -100,7 +100,7 @@ def collect_raw_listings(
                     search_url.url, search_url.listing_type, use_browser=use_browser
                 )
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - one broken site must not stop the others
             warnings.append(f"{search_url.platform}: {exc}")
     return collected
 

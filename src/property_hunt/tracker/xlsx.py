@@ -7,7 +7,6 @@ from pathlib import Path
 
 from property_hunt.models import Listing, ListingType, Priority, canonicalize_url
 
-
 HEADERS = [
     "Title",
     "Platform",

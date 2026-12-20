@@ -120,7 +120,7 @@ def _parse_json_object(text: str) -> dict[str, Any]:
         cleaned = cleaned[start : end + 1]
     parsed = json.loads(cleaned)
     if not isinstance(parsed, dict):
-        raise ValueError("Expected a JSON object")
+        raise ValueError("Expected a JSON object")  # noqa: TRY004 - bad reply, not a bad argument
     return parsed
 
 
