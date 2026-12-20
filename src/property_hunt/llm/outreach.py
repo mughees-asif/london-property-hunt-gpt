@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from pathlib import Path
 
 from property_hunt.config import AppConfig
 from property_hunt.llm.client import response_text
 from property_hunt.models import Listing, Priority
+
+logger = logging.getLogger(__name__)
 
 
 def generate_outreach(listing: Listing, config: AppConfig, *, use_gpt: bool) -> str:
@@ -16,8 +19,8 @@ def generate_outreach(listing: Listing, config: AppConfig, *, use_gpt: bool) -> 
     if use_gpt and config.openai.enable_outreach:
         try:
             return _generate_with_gpt(listing, config)
-        except RuntimeError:
-            pass
+        except RuntimeError as exc:
+            logger.warning("GPT outreach failed for %s, using template: %s", listing.url, exc)
     return fallback_outreach(listing, config)
 
 
