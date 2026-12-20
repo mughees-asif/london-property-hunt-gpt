@@ -136,8 +136,6 @@ def _ensure_workbook_shape(wb: object) -> None:
         if sheet_name not in wb.sheetnames:
             wb.create_sheet(sheet_name)
         ws = wb[sheet_name]
-        if ws.max_row == 1 and ws.max_column == 1 and ws["A1"].value is None:
-            ws.append(HEADERS)
         _format_header(ws)
         _set_column_widths(ws)
         ws.freeze_panes = "A2"
