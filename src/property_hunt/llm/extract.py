@@ -25,7 +25,7 @@ def listing_from_raw(raw: RawListing, config: AppConfig, *, use_gpt: bool) -> Li
 
     merged = baseline.__dict__.copy()
     for key, value in payload.items():
-        if value not in (None, ""):
+        if value is not None and str(value).strip().lower() not in {"", "unknown"}:
             merged[key] = value
     merged["platform"] = raw.platform
     merged["listing_type"] = raw.listing_type.value
