@@ -67,6 +67,7 @@ def extract_with_gpt(raw: RawListing, config: AppConfig) -> dict[str, Any]:
                 "For room listings, bed_count means total bedrooms in the property.",
                 "If a value is not explicit, use Unknown, null, or empty string.",
                 "Never infer contact details.",
+                "price_pcm is monthly. Convert weekly rent with weekly * 52 / 12.",
             ],
         },
         ensure_ascii=True,
@@ -155,21 +156,55 @@ def _guess_price(data: dict[str, Any], text: str) -> int | None:
     """Find a monthly rent from structured keys or visible text."""
 
     for key in ("price_pcm", "price", "amount", "rent"):
-        value = data.get(key)
-        if isinstance(value, dict):
-            value = value.get("amount") or value.get("value")
-        parsed = _money_to_int(value)
+        parsed = _monthly_rent(data.get(key))
         if parsed:
             return parsed
 
     display_prices = data.get("displayPrices")
     if isinstance(display_prices, list) and display_prices:
-        parsed = _money_to_int(display_prices[0])
+        parsed = _monthly_rent(display_prices[0])
         if parsed:
             return parsed
 
+    weekly_rent = _weekly_rent(text)
+    if weekly_rent:
+        return weekly_rent
+
     match = re.search(r"(?:£|GBP\s*)\s*([0-9][0-9,]{2,5})", text, flags=re.I)
     return int(match.group(1).replace(",", "")) if match else None
+
+
+def _monthly_rent(value: Any) -> int | None:
+    """Convert a portal price value to pounds per calendar month."""
+
+    display_price = value.get("displayPrice") if isinstance(value, dict) else value
+    weekly_rent = _weekly_rent(str(display_price or ""))
+    if weekly_rent:
+        return weekly_rent
+
+    amount = _money_to_int(value)
+    if amount is None or not isinstance(value, dict):
+        return amount
+    frequency = str(value.get("frequency") or "").lower()
+    if "week" in frequency:
+        return round(amount * 52 / 12)
+    if "year" in frequency:
+        return round(amount / 12)
+    return amount
+
+
+def _weekly_rent(text: str) -> int | None:
+    """Return the monthly equivalent if the first price in text is weekly."""
+
+    match = re.search(
+        r"(?:£|GBP\s*)\s*([0-9][0-9,]{2,5})(?:\.\d{2})?\s*"
+        r"((?:pw|pppw|p/w|weekly|(?:per|a|/)\s*week)\b)?",
+        text,
+        flags=re.IGNORECASE,
+    )
+    if not match or not match.group(2):
+        return None
+    return round(int(match.group(1).replace(",", "")) * 52 / 12)
 
 
 def _money_to_int(value: Any) -> int | None:
