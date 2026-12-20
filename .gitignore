@@ -1,0 +1,19 @@
+# Personal configuration and secrets
+config.toml
+.env
+
+# Run output, if hunt_dir is inside the repository
+*.xlsx
+outreach/
+outbox/
+runs/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
