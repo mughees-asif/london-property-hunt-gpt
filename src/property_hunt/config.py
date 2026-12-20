@@ -130,7 +130,7 @@ def load_config(path: str | Path) -> AppConfig:
             profession=str(profile["profession"]),
             profile_description=str(profile["profile_description"]),
             profile_summary=str(profile["profile_summary"]),
-            work_postcode=str(profile["work_postcode"]),
+            work_postcode=str(profile.get("work_postcode", "")),
             move_in_date=_parse_date(profile["move_in_date"]),
         ),
         criteria=CriteriaConfig(

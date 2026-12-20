@@ -4,7 +4,7 @@ age = 29
 profession = "Software Engineer"
 profile_description = "easy-going, clean, tidy, cooks, gym, hybrid WFH 2 days/week, no parties, professional"
 profile_summary = "Clean, tidy, reliable, hybrid WFH, permanent contract"
-work_postcode = "EC2A 1NT"
+work_postcode = "EC2A 1NT" # optional, not used in scoring yet
 move_in_date = "2026-06-01"
 
 [criteria]
@@ -13,7 +13,7 @@ secondary_areas = ["Dalston", "Stoke Newington", "Islington"]
 room_budget = 1500 # monthly limit when bills are included
 room_budget_no_bills = 1300 # lower limit when bills are extra or not stated
 studio_budget = 1900
-flatmate_min_age = 28
+flatmate_min_age = 28 # rooms whose stated ages are all outside this range rank Medium at best
 flatmate_max_age = 40
 skip_student_households = true
 
