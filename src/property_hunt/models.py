@@ -159,6 +159,10 @@ def canonicalize_url(url: str) -> str:
         if not key.lower().startswith("utm_")
         and key.lower() not in {"fbclid", "gclid", "msclkid"}
     ]
+    if (parts.hostname or "").endswith("spareroom.co.uk"):
+        # search_* describes the search that found the advert and varies per run.
+        advert_id = [(key, value) for key, value in query if key.lower() == "flatshare_id"]
+        query = advert_id or [item for item in query if not item[0].lower().startswith("search_")]
     path = parts.path.rstrip("/") or parts.path
     return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), path, urlencode(query), ""))
 
